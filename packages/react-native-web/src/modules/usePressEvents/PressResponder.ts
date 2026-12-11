@@ -260,7 +260,7 @@ export default class PressResponder {
   _longPressDispatched: Nullable<boolean> = false;
   _pressDelayTimeout: Nullable<number> = null;
   _pressOutDelayTimeout: Nullable<number> = null;
-  _selectionTerminated: Nullable<boolean>;
+  _responderTerminated: Nullable<boolean>;
   _touchActivatePosition: Nullable<
     Readonly<{
       pageX: number;
@@ -304,7 +304,7 @@ export default class PressResponder {
       this._cancelPressOutDelayTimeout();
 
       this._longPressDispatched = false;
-      this._selectionTerminated = false;
+      this._responderTerminated = false;
       this._touchState = NOT_RESPONDER;
       this._isPointerTouch = event.nativeEvent.type === 'touchstart';
 
@@ -426,9 +426,10 @@ export default class PressResponder {
       onResponderRelease: (event) => end(event),
 
       onResponderTerminate: (event) => {
-        if (event.nativeEvent.type === 'selectionchange') {
-          this._selectionTerminated = true;
-        }
+        // The press is cancelled, so the "click" that the browser may still
+        // dispatch (e.g., text was selected, or a parent took the responder
+        // during a mouse drag) must not call "onPress".
+        this._responderTerminated = true;
         this._receiveSignal(RESPONDER_TERMINATED, event);
       },
 
@@ -462,10 +463,10 @@ export default class PressResponder {
         const { disabled, onPress } = this._config;
         if (!disabled) {
           // If long press dispatched, cancel default click behavior.
-          // If the responder terminated because text was selected during the gesture,
-          // cancel the default click behavior.
+          // If the responder terminated during the gesture, cancel the default
+          // click behavior.
           event.stopPropagation();
-          if (this._longPressDispatched || this._selectionTerminated) {
+          if (this._longPressDispatched || this._responderTerminated) {
             event.preventDefault();
           } else if (onPress != null && event.altKey === false) {
             onPress(event);

@@ -14,6 +14,7 @@ import Pressable from '../';
 import type { HostNode } from '../../../types';
 import Switch from '../../Switch';
 import TextInput from '../../TextInput';
+import View from '../../View';
 
 describe('components/Pressable', () => {
   test('default', () => {
@@ -202,6 +203,39 @@ describe('components/Pressable', () => {
     expect(container.firstChild).toMatchSnapshot();
     domEvent.contextmenu(ref.current);
     expect(onContextMenu).toHaveBeenCalled();
+  });
+
+  test('press interaction terminated by a parent responder (pointer)', () => {
+    const onPress = vi.fn();
+    const onResponderGrant = vi.fn();
+    const ref = createRef<HostNode>();
+    render(
+      <View
+        onMoveShouldSetResponder={() => true}
+        onResponderGrant={onResponderGrant}
+      >
+        <Pressable onPress={onPress} ref={ref} />
+      </View>
+    );
+    act(() => {
+      domEvent.pointerdown(ref.current);
+      domEvent.pointermove(ref.current);
+      vi.runAllTimers();
+    });
+    // the parent takes the responder, so the press is cancelled
+    expect(onResponderGrant).toHaveBeenCalled();
+    act(() => {
+      domEvent.pointerup(ref.current);
+      vi.runAllTimers();
+    });
+    expect(onPress).not.toHaveBeenCalled();
+    // a later press still works
+    act(() => {
+      domEvent.pointerdown(ref.current);
+      domEvent.pointerup(ref.current);
+      vi.runAllTimers();
+    });
+    expect(onPress).toHaveBeenCalledOnce();
   });
 
   describe('press interaction (keyboard)', () => {
