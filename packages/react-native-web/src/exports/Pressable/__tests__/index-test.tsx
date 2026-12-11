@@ -238,6 +238,34 @@ describe('components/Pressable', () => {
     expect(onPress).toHaveBeenCalledOnce();
   });
 
+  test('press interaction that moves focus on press in (pointer)', () => {
+    const onPress = vi.fn();
+    const ref = createRef<HostNode>();
+    const inputRef = createRef<HostNode>();
+    render(
+      <View>
+        <Pressable
+          onPress={onPress}
+          onPressIn={() => inputRef.current?.focus()}
+          ref={ref}
+        />
+        <TextInput ref={inputRef} />
+      </View>
+    );
+    act(() => {
+      domEvent.pointerdown(ref.current);
+      vi.runAllTimers();
+    });
+    // the pressable is blurred, which terminates the press
+    act(() => {
+      domEvent.blur(ref.current, { relatedTarget: inputRef.current });
+      domEvent.pointerup(ref.current);
+      vi.runAllTimers();
+    });
+    // focus changes do not cancel the click
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
   describe('press interaction (keyboard)', () => {
     test('trigger press when keyup is on the same element', () => {
       const onPress = vi.fn();

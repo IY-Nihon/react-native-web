@@ -11,6 +11,13 @@ import type { MouseEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 import type { Nullable } from '../../types';
 import type { ResponderEvent } from '../useResponderEvents/createResponderEvent';
+import {
+  MOUSE_DOWN,
+  MOUSE_MOVE,
+  SELECTION_CHANGE,
+  TOUCH_MOVE,
+  TOUCH_START
+} from '../useResponderEvents/ResponderEventTypes';
 
 type ClickEvent = MouseEvent<HTMLElement>;
 type KeyDownEvent = ReactKeyboardEvent<HTMLElement>;
@@ -426,10 +433,19 @@ export default class PressResponder {
       onResponderRelease: (event) => end(event),
 
       onResponderTerminate: (event) => {
-        // The press is cancelled, so the "click" that the browser may still
-        // dispatch (e.g., text was selected, or a parent took the responder
-        // during a mouse drag) must not call "onPress".
-        this._responderTerminated = true;
+        // If text was selected, or another responder took over (e.g., a parent
+        // PanResponder during a mouse drag), the "click" that the browser may
+        // still dispatch must not call "onPress".
+        const { type } = event.nativeEvent;
+        if (
+          type === SELECTION_CHANGE ||
+          type === MOUSE_DOWN ||
+          type === MOUSE_MOVE ||
+          type === TOUCH_START ||
+          type === TOUCH_MOVE
+        ) {
+          this._responderTerminated = true;
+        }
         this._receiveSignal(RESPONDER_TERMINATED, event);
       },
 
